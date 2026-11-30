@@ -23,8 +23,6 @@
   display: block;
   pointer-events: none;
   z-index: 0;
-  mix-blend-mode: multiply;
-  opacity: .87;
 }
 
 .home-dragon-canvas[hidden] {
@@ -70,12 +68,6 @@
 
 .home-dragon-actions button:disabled {
   opacity: .7;
-}
-
-@media (min-width: 651px) {
-  .home-dragon-canvas {
-    filter: blur(.18px);
-  }
 }
 
 @media (max-width: 500px) {

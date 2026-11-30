@@ -1,195 +1,24 @@
 import {
-  ACESFilmicToneMapping, DirectionalLight, Euler, HemisphereLight, Matrix4,
-  MathUtils, OrthographicCamera, Quaternion, Scene, Vector3, Vector4, WebGLRenderer,
+  ACESFilmicToneMapping, DirectionalLight, HemisphereLight,
+  MathUtils, OrthographicCamera, Scene, WebGLRenderer,
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import {
   compileTrack, dragonBodyFraction, DRAGON_SIZE_DEFAULT, flightDistance, flightEase,
-  IDLE_PARTS, normalizeIdleMotion, parsePath, sampleRoute,
+  IDLE_PARTS, normalizeIdleMotion, parsePath,
 } from "../../../public/dragon/flight-path.mjs";
-import { blendBodyTwist, SEGMENTS, STEPS, twistAt } from "../../../public/dragon/dragon-twist.mjs";
-import { bendIdleSpine, idleWhiskerRotation, sampleIdle } from "./full-dragon-idle";
+import { SEGMENTS, STEPS, twistAt } from "../../../public/dragon/dragon-twist.mjs";
+import { sampleIdle } from "./full-dragon-idle";
 import { sampleAppendageKeys } from "../../../public/dragon/dragon-appendage-keys.mjs";
-import { createAppendageMotion } from "./full-dragon-appendages";
-import { applyPaperPigment } from "./full-dragon-material";
+import { createPaidDragonRig } from "./paid-dragon-rig";
 
 const IDLE_FRAME_INTERVAL = 1000 / 60 - 1;
 const MAX_BUFFER_PIXELS = 1_800_000;
 
-function sample(track, distance, target) {
-  sampleRoute(track, distance, target);
-  target.y = -target.y;
-  target.z = 0;
-}
-
-function createRig(model) {
-  model.updateMatrixWorld(true);
-  const spine = [];
-  const anchors = [];
-  const skins = [];
-  const materials = new Set();
-  model.traverse((object) => {
-    if (object.isSkinnedMesh) {
-      object.frustumCulled = false;
-      skins.push(object);
-      for (const material of [].concat(object.material)) materials.add(material);
-    }
-    if (!object.isBone) return;
-    const match = /^(spine|anchor|leg|whisker|jaw|eye|lid)_(\d+)(?:_(left|right))?$/.exec(object.name);
-    if (!match) return;
-    const parentInverse = object.parent.matrixWorld.clone().invert();
-    const parentRotation = object.parent.getWorldQuaternion(new Quaternion()).invert();
-    const joint = {
-      bone: object,
-      parentInverse,
-      parentRotation,
-      bindRotation: object.getWorldQuaternion(new Quaternion()),
-      center: new Vector3(),
-      forward: new Vector3(),
-      kind: match[1],
-      side: match[3] === "left" ? 1 : -1,
-      pivot: match[1] !== "spine" && match[1] !== "anchor" ? object.getWorldPosition(new Vector3()) : null,
-      index: Number(match[2]),
-    };
-    (match[1] === "spine" ? spine : anchors).push(joint);
-  });
-  spine.sort((a, b) => a.index - b.index);
-  if (spine.length < 2 || !anchors.some(({ index }) => index === 0) || !skins.length) {
-    throw new Error("The dragon model is missing its spine rig.");
-  }
-  spine.forEach((joint, index) => { joint.fraction = index / (spine.length - 1); });
-  anchors.forEach((joint) => { joint.fraction = joint.index / 10000; });
-  const length = spine[0].bone.getWorldPosition(new Vector3()).distanceTo(spine.at(-1).bone.getWorldPosition(new Vector3()));
-  if (!Number.isFinite(length) || length < 1) throw new Error("Invalid dragon bind pose.");
-  const joints = [...spine, ...anchors];
-  for (const joint of joints) {
-    if (joint.pivot) joint.pivot.x += joint.fraction * length;
-  }
-  const whiskerWave = skins.some((mesh) => mesh.geometry.hasAttribute("_whisker")) ? {
-    whiskerTime: { value: 0 },
-    whiskerIdleAmount: { value: 0 },
-    whiskerFlightAmount: { value: 0 },
-    whiskerMobileBoost: { value: 0 },
-    whiskerWaveStrength: { value: new Vector4(1, 1, 1, 1) },
-  } : undefined;
-  for (const material of materials) {
-    if (material.isMeshStandardMaterial) applyPaperPigment(material, whiskerWave);
-  }
-  const appendages = createAppendageMotion(model, Boolean(whiskerWave));
-  const following = new Vector3();
-  const a = new Vector3();
-  const b = new Vector3();
-  const up = new Vector3();
-  const side = new Vector3();
-  const basis = new Matrix4();
-  const rotation = new Quaternion();
-  const root = new Vector3();
-  const pivot = new Vector3();
-  const euler = new Euler();
-  const secondary = new Quaternion();
-
-  function trailAngle(track, distance, joint, reach) {
-    sample(track, distance + reach, following);
-    following.subVectors(joint.center, following);
-    const tangent = joint.forward;
-    const cross = tangent.x * following.y - tangent.y * following.x;
-    const dot = tangent.x * following.x + tangent.y * following.y;
-    return MathUtils.clamp(Math.atan2(cross, dot), -.8, .8);
-  }
-
-  return {
-    spine,
-    pose(track, headDistance, bodyLength, bank, twistAngles, idle, viewWidth) {
-      const scale = bodyLength / length;
-      const bending = idle.breath !== 0 || idle.tail !== 0;
-      let headTurn = 0;
-      for (const joint of joints) {
-        const distance = headDistance + bodyLength * joint.fraction;
-        sample(track, distance, joint.center);
-        sample(track, distance - 4, a);
-        sample(track, distance + 4, b);
-        if (bending) {
-          const span = 4 / bodyLength;
-          bendIdleSpine(joint.center, joint.fraction, bodyLength, idle);
-          bendIdleSpine(a, Math.max(0, joint.fraction - span), bodyLength, idle);
-          bendIdleSpine(b, Math.min(1, joint.fraction + span), bodyLength, idle);
-        }
-        joint.forward.subVectors(a, b);
-        if (joint.forward.lengthSq() < .0001) joint.forward.set(1, 0, 0);
-        joint.forward.normalize();
-        if (idle.air > 0 && joint === spine[0]) headTurn = trailAngle(track, distance, joint, bodyLength * .19);
-        up.set(-joint.forward.y, joint.forward.x, 0);
-        const twist = MathUtils.degToRad(blendBodyTwist(twistAngles, joint.fraction));
-        up.applyAxisAngle(joint.forward, bank + .14 * Math.sin(distance / track.length * Math.PI * 10) + twist);
-        side.crossVectors(joint.forward, up);
-        rotation.setFromRotationMatrix(basis.makeBasis(joint.forward, up, side));
-        if (idle.headWeight > 0 && joint.fraction < .22) {
-          const neck = 1 - MathUtils.smootherstep(joint.fraction, 0, .22);
-          euler.set(0, idle.yaw * neck, idle.pitch * neck);
-          rotation.multiply(secondary.setFromEuler(euler));
-          joint.forward.set(1, 0, 0).applyQuaternion(rotation);
-        }
-        root.copy(joint.center).divideScalar(scale);
-        if (joint.pivot) {
-          root.add(pivot.copy(joint.pivot).applyQuaternion(rotation));
-          if (joint.kind === "leg") {
-            const reach = bodyLength * (joint.fraction > .4 ? .12 : .15);
-            const turn = idle.air > 0 ? trailAngle(track, distance, joint, reach) : 0;
-            rotation.multiply(secondary.setFromEuler(appendages.shoulder(joint, idle, turn, euler)));
-          } else if (joint.kind === "jaw") {
-            const close = .361 - idle.jawOpen - idle.flightGape;
-            rotation.multiply(secondary.setFromEuler(euler.set(0, 0, close)));
-          } else if (joint.kind === "eye" || joint.kind === "lid") {
-            // The export's bone-local Z points up through the orbit.
-            const eye = joint.kind === "eye";
-            joint.bone.scale.z = 1 - (eye ? .96 : .88) * idle.blink;
-            if (eye) {
-              const gaze = 1 - idle.blink;
-              euler.set(-joint.side * idle.gazeUp * gaze, idle.gazeSide * gaze, 0);
-              rotation.multiply(secondary.setFromEuler(euler));
-            }
-          } else if (joint.kind === "whisker" && idle.whiskerWeight > 0) {
-            rotation.multiply(secondary.setFromEuler(idleWhiskerRotation(joint, idle, euler)));
-          }
-        }
-        joint.bone.position.copy(root).applyMatrix4(joint.parentInverse);
-        joint.bone.quaternion.copy(joint.parentRotation).multiply(rotation).multiply(joint.bindRotation);
-      }
-      if (whiskerWave) {
-        const adjustments = idle.adjustments;
-        whiskerWave.whiskerTime.value = idle.whiskerTime;
-        whiskerWave.whiskerIdleAmount.value = idle.whiskerWeight;
-        whiskerWave.whiskerFlightAmount.value = idle.whiskerFlight;
-        whiskerWave.whiskerMobileBoost.value = 1 - MathUtils.smoothstep(viewWidth, 450, 800);
-        whiskerWave.whiskerWaveStrength.value.set(
-          1 + (adjustments["lip-left.wave"] ?? 0) / 100,
-          1 + (adjustments["lip-right.wave"] ?? 0) / 100,
-          1 + (adjustments["chin-left.wave"] ?? 0) / 100,
-          1 + (adjustments["chin-right.wave"] ?? 0) / 100,
-        );
-      }
-      appendages.pose(idle, headTurn);
-      return scale;
-    },
-    dispose() {
-      const geometries = new Set();
-      const skeletons = new Set();
-      model.traverse((object) => {
-        if (!object.isMesh) return;
-        geometries.add(object.geometry);
-        if (object.isSkinnedMesh) skeletons.add(object.skeleton);
-      });
-      for (const geometry of geometries) geometry.dispose();
-      for (const material of materials) material.dispose();
-      for (const skeleton of skeletons) skeleton.dispose();
-    },
-  };
-}
-
 export function mountDragon({
   canvas, path, report, preview, twists, appendageKeys, idleMotion = normalizeIdleMotion(),
-  dragonSize = DRAGON_SIZE_DEFAULT, getViewportWidth,
+  dragonSize = DRAGON_SIZE_DEFAULT,
 }) {
   let renderer;
   try {
@@ -199,12 +28,12 @@ export function mountDragon({
     return null;
   }
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.32;
+  renderer.toneMappingExposure = 1.0;
   const scene = new Scene();
   const camera = new OrthographicCamera(0, 1, 1, 0, 1, 3000);
   camera.position.z = 1500;
-  scene.add(new HemisphereLight(0xfff4e6, 0xbb9d83, 2.15));
-  const key = new DirectionalLight(0xffead1, 1.9);
+  scene.add(new HemisphereLight(0xfffaf3, 0xd6cec6, 1.45));
+  const key = new DirectionalLight(0xfff5e6, 2.0);
   key.position.set(-350, 500, 650);
   scene.add(key);
   const rim = new DirectionalLight(0xe9e2da, .85);
@@ -215,7 +44,7 @@ export function mountDragon({
   const win = doc.defaultView;
   const reducedMotion = win.matchMedia("(prefers-reduced-motion: reduce)");
   const stage = path.ownerSVGElement;
-  let model, rig, track, transform, trackSource;
+  let rig, track, transform, trackSource;
   const twistAngles = SEGMENTS.map(() => 0);
   const idle = { adjustments: {} };
   let idleTime = 0;
@@ -236,6 +65,7 @@ export function mountDragon({
   let initial = true;
   let moving = false;
   let paused = false;
+  let prefersReducedMotion = reducedMotion.matches;
   let previewIdle = false;
   let progress = 1;
   let firstFlight = false;
@@ -309,9 +139,10 @@ export function mountDragon({
       return;
     }
 
+    if (prefersReducedMotion !== reducedMotion.matches) syncReducedMotion();
     if (initial && !preview) {
       initial = false;
-      if (!reducedMotion.matches) {
+      if (!prefersReducedMotion) {
         firstFlight = true;
         moving = true;
         progress = 0;
@@ -330,15 +161,12 @@ export function mountDragon({
         report("ready");
       }
     }
-    const couldIdle = (!preview || previewIdle) && !reducedMotion.matches;
+    const couldIdle = (!preview || previewIdle) && !prefersReducedMotion;
     const previousIdleMix = idleMix;
     const previousFlightMix = flightMix;
-    if (reducedMotion.matches) {
-      idleMix = 0;
-      flightMix = 0;
-    } else if (!paused) {
-      idleMix = MathUtils.clamp(idleMix + (couldIdle ? delta / .85 : -delta / .55), 0, 1);
-      flightMix = MathUtils.clamp(flightMix + (moving ? delta / 1.15 : -delta / 1.45), 0, 1);
+    if (!paused) {
+      idleMix = prefersReducedMotion ? 0 : MathUtils.clamp(idleMix + (couldIdle ? delta / .85 : -delta / .55), 0, 1);
+      flightMix = prefersReducedMotion ? 0 : MathUtils.clamp(flightMix + (moving ? delta / 1.15 : -delta / 1.45), 0, 1);
     }
     // Keep both layers running across the handoff at takeoff and landing.
     const flightWeight = MathUtils.smootherstep(flightMix, 0, 1);
@@ -348,7 +176,7 @@ export function mountDragon({
       if (idleWeight > 0 && hasIdleMotion) idleTime += delta;
       if (idleWeight * idleMotion.whiskers > 0 || flightWeight > 0) whiskerTime += delta * (1 + .55 * flightWeight);
     }
-    const animatingRest = !moving && (flightMix > 0 || (hasIdleMotion && (couldIdle || idleMix > 0)));
+    const animatingRest = !moving && !paused && (flightMix > 0 || (hasIdleMotion && (couldIdle || idleMix > 0)));
 
     if (progress !== previousProgress || moving || animatingRest || previousIdleMix !== idleMix ||
         previousFlightMix !== flightMix || forceFrame || !shown) {
@@ -368,7 +196,8 @@ export function mountDragon({
       idle.travel = (flight === "opening" ? (track.start - track.rest) / track.length : 1) * eased / bodyFraction;
       idle.flightGape = .09 * Math.sin(Math.PI * progress) ** 2;
       const bank = .25 + .23 * Math.sin(eased * Math.PI * 2);
-      model.scale.setScalar(rig.pose(track, headDistance, bodyLength, bank, twistAngles, idle, getViewportWidth?.() ?? width));
+      const clipWeight = preview && !moving && !previewIdle && progress > 0 && progress < 1 ? 1 : flightWeight;
+      rig.pose(track, headDistance, bodyLength, bank, twistAngles, idle, progress, clipWeight, MathUtils.smootherstep(idleMix, 0, 1), idleMotion);
       forceFrame = false;
     }
     renderer.render(scene, camera);
@@ -419,9 +248,15 @@ export function mountDragon({
     report(paused ? "paused" : "flying");
     schedule();
   }
-  function motionChanged() {
-    if (reducedMotion.matches && moving && !paused) togglePause();
+  function syncReducedMotion() {
+    const next = reducedMotion.matches;
+    if (next && !prefersReducedMotion && moving && !paused) togglePause();
+    prefersReducedMotion = next;
     forceFrame = true;
+  }
+
+  function motionChanged() {
+    syncReducedMotion();
     schedule();
   }
   function visibilityChanged() {
@@ -433,12 +268,7 @@ export function mountDragon({
     const bounds = canvas.getBoundingClientRect();
     const worldX = (x - bounds.left - transform.e) / transform.a;
     const worldY = (transform.f - y + bounds.top) / transform.d;
-    const head = rig.spine[0];
-    const headReach = model.scale.x * 1.1;
-    if (Math.hypot(head.center.x + head.forward.x * headReach - worldX,
-      head.center.y + head.forward.y * headReach - worldY) < 2.3 * model.scale.x) return true;
-    return rig.spine.some(({ center, fraction }) =>
-      Math.hypot(center.x - worldX, center.y - worldY) < (1.03 - .58 * fraction) * model.scale.x);
+    return rig.hit(worldX, worldY, 4 / transform.a);
   }
   function contextLost(event) {
     event.preventDefault();
@@ -471,15 +301,14 @@ export function mountDragon({
   reducedMotion.addEventListener("change", motionChanged);
   refresh();
 
-  new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync("/dragon/dragon-full.glb").then(({ scene: asset }) => {
-    const loaded = createRig(asset);
+  new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync("/dragon/fab-dragon.glb").then(({ scene: asset, animations }) => {
+    const loaded = createPaidDragonRig(asset, animations);
     if (disposed) {
       loaded.dispose();
       return;
     }
-    model = asset;
     rig = loaded;
-    scene.add(model);
+    scene.add(asset);
     if (canRender) report("ready");
     schedule();
   }).catch((error) => {

@@ -75,7 +75,6 @@ export default function FullDragon() {
           overviewRuntime = mount({
             canvas: overview.canvas, path: overview.path, preview: true, twists, appendageKeys, idleMotion, dragonSize,
             report: (value) => report("overview", value),
-            getViewportWidth: () => lastPreview?.overview?.viewportWidth,
           });
         }
       }
