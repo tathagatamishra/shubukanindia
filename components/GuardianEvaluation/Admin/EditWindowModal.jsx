@@ -5,8 +5,7 @@ import { useToast } from "@/components/UIComponent/Toast/Toast";
 import Modal from "../UI/Modal";
 import { Field, TextInput, ChipMultiSelect } from "../UI/FormFields";
 import Button from "../UI/Button";
-
-const toDateInputValue = (d) => (d ? new Date(d).toISOString().slice(0, 10) : "");
+import { toWindowDateInput } from "../Window/windowDates";
 
 export default function EditWindowModal({ open, onClose, evaluationWindow, instructors, token, onUpdated }) {
   const { addToast } = useToast();
@@ -19,8 +18,8 @@ export default function EditWindowModal({ open, onClose, evaluationWindow, instr
   useEffect(() => {
     if (!open || !evaluationWindow) return;
     setTitle(evaluationWindow.title || "");
-    setStartDate(toDateInputValue(evaluationWindow.startDate));
-    setEndDate(toDateInputValue(evaluationWindow.endDate));
+    setStartDate(toWindowDateInput(evaluationWindow.startDate));
+    setEndDate(toWindowDateInput(evaluationWindow.endDate));
     setSelectedCodes(evaluationWindow.instructorCodes || []);
   }, [open, evaluationWindow]);
 

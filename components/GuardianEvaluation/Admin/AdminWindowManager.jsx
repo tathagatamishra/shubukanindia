@@ -7,6 +7,13 @@ import { Field, TextInput, ChipMultiSelect } from "../UI/FormFields";
 import Button from "../UI/Button";
 import EditWindowModal from "./EditWindowModal";
 import ConfirmModal from "../UI/ConfirmModal";
+import { formatWindowDate, getWindowStatus } from "../Window/windowDates";
+
+const STATUS_BADGE = {
+  scheduled: { label: "Scheduled", className: "gef-badge--draft" },
+  open: { label: "Open", className: "gef-badge--submitted" },
+  closed: { label: "Closed", className: "gef-badge--pending" },
+};
 
 // Auth (unauthenticated + unauthorized) is gated one level up by
 // app/guardian-evaluation/admin/layout.js - by the time this mounts, adminToken
@@ -130,26 +137,26 @@ export default function AdminWindowManager() {
         ) : (
           <div className="gef-list">
             {windows.map((w) => {
-              const now = Date.now();
-              const isOpen = !w.closedEarly && now >= new Date(w.startDate).getTime() && now <= new Date(w.endDate).getTime();
+              const status = getWindowStatus(w);
+              const badge = STATUS_BADGE[status];
               return (
                 <div key={w._id} className="gef-row-card" style={{ alignItems: "flex-start" }}>
                   <div>
                     <div className="gef-row-card-title">{w.title}</div>
                     <div className="gef-row-card-sub">
-                      {new Date(w.startDate).toLocaleDateString()} - {new Date(w.endDate).toLocaleDateString()}
+                      {formatWindowDate(w.startDate)} - {formatWindowDate(w.endDate)}
                     </div>
                     <div className="gef-row-card-sub">
                       Instructors: {w.instructorCodes.map((c) => instructorNames.get(c) || c).join(", ")}
                     </div>
                     <span
-                      className={`gef-badge ${isOpen ? "gef-badge--submitted" : "gef-badge--pending"}`}
+                      className={`gef-badge ${badge.className}`}
                       style={{ marginTop: 8, display: "inline-block" }}
                     >
-                      {isOpen ? "Open" : "Closed"}
+                      {badge.label}
                     </span>
                   </div>
-                  {isOpen ? (
+                  {status !== "closed" ? (
                     <div className="gef-row-card-actions">
                       <Button size="sm" variant="outline" onClick={() => setEditingWindow(w)}>
                         Edit

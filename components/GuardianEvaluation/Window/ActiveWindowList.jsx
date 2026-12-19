@@ -7,6 +7,7 @@ import { useGuardianAuth } from "../Context/GuardianAuthContext";
 import { Card, StatusBadge } from "../UI/Basics";
 import Button from "../UI/Button";
 import { useEditWindowTime } from "../Form/useEditWindowTime";
+import { formatWindowDate } from "./windowDates";
 
 // `refreshKey` is bumped by Dashboard.jsx whenever a learner is added,
 // edited, or removed — which windows/learners show up here depends on that
@@ -55,7 +56,7 @@ export default function ActiveWindowList({ refreshKey }) {
       {data.map(({ window, learners }) => (
         <Card key={window._id} title={window.title}>
           <p className="gef-section-note">
-            This form is open for submission until <strong className="text-[#c53a3a]">{new Date(window.endDate).toLocaleDateString()}</strong>.
+            This form is open for submission until <strong className="text-[#c53a3a]">{formatWindowDate(window.endDate)}</strong>.
             Pick a learner below to fill in, continue, or review their form.
           </p>
           <div className="gef-list">
