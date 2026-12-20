@@ -133,7 +133,9 @@ export default function Login() {
               <span className="g-muted">New here?</span>
               <strong>Create an account</strong>
             </span>
-            <FiArrowRight size={20} aria-hidden="true" />
+            <span className="g-auth-new__go" aria-hidden="true">
+              <FiArrowRight size={20} />
+            </span>
           </Link>
         ) : null}
       </div>

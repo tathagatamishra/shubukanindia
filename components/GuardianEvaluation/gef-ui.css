@@ -1764,12 +1764,38 @@ body {
   justify-content: space-between;
   gap: 12px;
   min-height: 60px;
-  padding: 12px 16px;
+  padding: 12px 12px 12px 16px;
   border-radius: 14px;
-  background: var(--verm-tint);
+  background: var(--surface);
+  border: 1.5px solid rgba(166, 27, 27, 0.4);
+  box-shadow: 0 2px 10px rgba(166, 27, 27, 0.1);
   color: var(--verm);
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.g-auth-new:hover,
+.g-auth-new:focus-visible {
+  border-color: var(--verm);
+  box-shadow: 0 4px 14px rgba(166, 27, 27, 0.16);
+}
+
+.g-auth-new:active {
+  background: var(--verm-tint);
+}
+
+/* Filled round arrow: reads as "go" even at a glance. */
+.g-auth-new__go {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--verm);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .g-auth-new__text {
@@ -1801,7 +1827,9 @@ body {
   gap: 12px;
   padding: 14px 16px;
   border-radius: 14px;
-  background: var(--amber-tint);
+  background: #fdf4dc;
+  border: 1.5px solid rgba(138, 90, 0, 0.45);
+  box-shadow: 0 2px 10px rgba(138, 90, 0, 0.12);
   color: var(--ink);
   font-size: var(--fs-small);
   line-height: 1.45;
@@ -1809,6 +1837,16 @@ body {
 
 .g-notice p {
   margin: 0;
+}
+
+/* Warning icon sits on the same line as the bold title. */
+.g-notice__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--amber);
+  font-size: var(--fs-body);
+  font-weight: 600;
 }
 
 .g-or {
