@@ -1,36 +1,26 @@
 "use client";
 import React from "react";
 
-export default function Button({
-  children,
-  variant = "primary",
-  size = "md",
-  block = false,
-  disabled = false,
-  type = "button",
-  onClick,
-  className = "",
-}) {
-  const variantClass =
-    variant === "primary"
-      ? "gef-btn--primary"
-      : variant === "outline"
-      ? "gef-btn--outline"
-      : variant === "gold"
-      ? "gef-btn--gold"
-      : variant === "danger"
-      ? "gef-btn--danger"
-      : "";
-  const sizeClass = size === "sm" ? "gef-btn--sm" : "";
-  const blockClass = block ? "gef-btn--block" : "";
+const VARIANTS = {
+  primary: "g-btn--primary",
+  secondary: "g-btn--secondary",
+  outline: "g-btn--secondary",
+  danger: "g-btn--danger",
+  quiet: "g-btn--quiet",
+  ghost: "g-btn--ghost",
+  gold: "g-btn--secondary",
+};
 
+export default function Button({ children, variant = "primary", size = "md", block = false, disabled = false, type = "button", onClick, className = "", icon = null, ...rest }) {
   return (
     <button
       type={type}
       disabled={disabled}
       onClick={onClick}
-      className={`gef-btn ${variantClass} ${sizeClass} ${blockClass} ${className}`}
+      className={`g-btn ${VARIANTS[variant] || ""} ${size === "sm" ? "g-btn--sm" : ""} ${block ? "g-btn--block" : ""} ${className}`}
+      {...rest}
     >
+      {icon}
       {children}
     </button>
   );

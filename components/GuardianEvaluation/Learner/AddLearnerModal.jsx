@@ -3,10 +3,14 @@ import React, { useEffect, useState } from "react";
 import { shubukan_api } from "@/config";
 import { useToast } from "@/components/UIComponent/Toast/Toast";
 import { useGuardianAuth } from "../Context/GuardianAuthContext";
-import Modal from "../UI/Modal";
+import Sheet from "../UI/Sheet";
 import { Field, TextInput } from "../UI/FormFields";
-import Button from "../UI/Button";
+import { initials } from "../UI/GefNav";
 
+const sameCard = (a, b) => a && b && a.dojoId === b.dojoId && a.instructorCode === b.instructorCode;
+
+// Add or edit a learner: the child's name, then one dojo & instructor from a
+// compact list with small photos.
 export default function AddLearnerModal({ open, onClose, onCreated, learner }) {
   const { authHeader } = useGuardianAuth();
   const { addToast } = useToast();
@@ -24,7 +28,7 @@ export default function AddLearnerModal({ open, onClose, onCreated, learner }) {
     shubukan_api
       .get("/guardian/dojo-instructor-directory", { headers: authHeader })
       .then((res) => {
-        const list = res.data.data || [];
+        const list = (res.data.data || []).filter((c) => c.instructorCode);
         setCards(list);
         if (learner) {
           const match = list.find((c) => c.dojoId === learner.dojoId && c.instructorName === learner.instructorName);
@@ -41,17 +45,13 @@ export default function AddLearnerModal({ open, onClose, onCreated, learner }) {
         }
       })
       .catch(() => addToast("Could not load dojo list", "error"))
-      .finally(() => {
-        setLoadingCards(false);
-      });
+      .finally(() => setLoadingCards(false));
   }, [open, learner]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!selected)
-      return addToast("Please select a dojo and instructor", "warning");
-    if (!name.trim())
-      return addToast("Please enter the learner's name", "warning");
+    if (!name.trim()) return addToast("Please enter the learner's name", "warning");
+    if (!selected) return addToast("Please select a dojo and instructor", "warning");
 
     setSaving(true);
     try {
@@ -78,68 +78,60 @@ export default function AddLearnerModal({ open, onClose, onCreated, learner }) {
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={isEdit ? "Edit Learner" : "Add a Learner"}>
-      <form onSubmit={handleSubmit} className="gef-stack">
-        <Field label="Learner's Name" required>
-          <TextInput
-            value={name}
-            onChange={setName}
-            placeholder="Child's name"
-            required
-          />
+    <Sheet open={open} onClose={onClose} title={isEdit ? "Edit learner" : "Add a learner"} width={560}>
+      <form onSubmit={handleSubmit} className="g-stack" style={{ "--gap": "16px" }}>
+        <Field label="Child's name" htmlFor="learner-name">
+          <TextInput id="learner-name" value={name} onChange={setName} placeholder="Full name" autoComplete="off" required />
         </Field>
 
-        <Field
-          label="Select Dojo & Instructor"
-          required
-          hint="Choose the dojo card that matches your child"
-        >
+        <div className="g-stack" style={{ "--gap": "8px" }}>
+          <span className="g-label" id="dojo-label">
+            Dojo &amp; instructor
+          </span>
           {loadingCards ? (
-            <p className="gef-hint">Loading dojos...</p>
+            <div className="g-skeleton" style={{ height: 200 }} />
           ) : cards.length === 0 ? (
-            <p className="gef-hint">No dojos found.</p>
+            <p className="g-empty">No dojos found.</p>
           ) : (
-            <div className="gef-card-grid">
-              {cards.map(
-                (c, i) =>
-                  c.instructorCode && (
-                    <div
-                      key={i}
-                      className={`gef-picker-card ${selected === c ? "active" : ""}`}
-                      onClick={() => setSelected(c)}
-                    >
-                      {c.profileImage ? (
-                        <img src={c.profileImage} alt={c.dojoName} />
-                      ) : (
-                        <div
-                          style={{
-                            height: 64,
-                            marginBottom: 8,
-                            borderRadius: 8,
-                            background: "var(--gef-line)",
-                          }}
-                        />
-                      )}
-                      <div className="gef-picker-card-name">{c.dojoName}</div>
-                      <div className="gef-picker-card-sub">
+            <div className="g-pick-list" role="radiogroup" aria-labelledby="dojo-label">
+              {cards.map((c) => {
+                const on = sameCard(selected, c);
+                return (
+                  <button
+                    key={`${c.dojoId}-${c.instructorCode}`}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    className={`g-pick ${on ? "is-on" : ""}`}
+                    onClick={() => setSelected(c)}
+                  >
+                    {c.profileImage ? (
+                      <img className="g-avatar" src={c.profileImage} alt="" loading="lazy" width={44} height={44} />
+                    ) : (
+                      <span className="g-avatar" aria-hidden="true">
+                        {initials(c.instructorName)}
+                      </span>
+                    )}
+                    <span className="g-grow">
+                      <span className="g-bold" style={{ display: "block" }}>
                         {c.instructorName}
-                      </div>
-                    </div>
-                  ),
-              )}
+                      </span>
+                      <span className="g-small g-muted" style={{ display: "block" }}>
+                        {c.dojoName}
+                      </span>
+                    </span>
+                    <span className="g-radio" aria-hidden="true" />
+                  </button>
+                );
+              })}
             </div>
           )}
-        </Field>
-
-        <div className="gef-row">
-          <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" variant="primary" disabled={saving}>
-            {isEdit ? (saving ? "Saving..." : "Save Changes") : saving ? "Adding..." : "Add Learner"}
-          </Button>
         </div>
+
+        <button type="submit" className="g-btn g-btn--primary g-btn--block" disabled={saving}>
+          {isEdit ? (saving ? "Saving..." : "Save changes") : saving ? "Adding..." : "Add learner"}
+        </button>
       </form>
-    </Modal>
+    </Sheet>
   );
 }

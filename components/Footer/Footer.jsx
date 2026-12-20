@@ -13,8 +13,9 @@ export default function Footer() {
   const pathname = usePathname();
   const isAdminPage = pathname.startsWith("/admin");
   const isExamPage = pathname.startsWith("/online-exam");
+  const isGuardianApp = pathname.startsWith("/guardian-evaluation");
 
-  return !isAdminPage && !isExamPage ? (
+  return !isAdminPage && !isExamPage && !isGuardianApp ? (
     <div className="Footer relative pt-[50px]">
       {/* <div className="footSub">
         <h1>Subscribe to our newsletter</h1>

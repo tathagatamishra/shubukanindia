@@ -61,6 +61,8 @@ function SiteNavbar() {
   const isAdminPage = pathname.startsWith("/admin");
   const isExamPage = pathname.startsWith("/online-exam");
   const isGuardianFormPage = pathname.startsWith("/guardian-evaluation/form/");
+  // The Guardian Evaluation app has its own header, bottom bar and Account page.
+  const isGuardianApp = pathname.startsWith("/guardian-evaluation");
   const isFixedHeader = !isAdminPage && !isExamPage && !isGuardianFormPage;
   const headerHidden = isFixedHeader && !isMenu && !menuRender && isScrollHidden;
 
@@ -243,7 +245,7 @@ function SiteNavbar() {
     );
   }
 
-  return !isAdminPage && !isExamPage ? (
+  return !isAdminPage && !isExamPage && !isGuardianApp ? (
     <div
       id="Navbar"
       className={isGuardianFormPage ? "navbar--in-flow" : undefined}

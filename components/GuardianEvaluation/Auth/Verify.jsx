@@ -4,8 +4,8 @@ import { useRouter } from "next/navigation";
 import { shubukan_api } from "@/config";
 import { useToast } from "@/components/UIComponent/Toast/Toast";
 import { useGuardianAuth } from "../Context/GuardianAuthContext";
-import { Card, Divider } from "../UI/Basics";
-import Button from "../UI/Button";
+import Link from "next/link";
+import { Page } from "../UI/GefNav";
 
 const RESEND_COOLDOWN = 60; // seconds
 
@@ -131,70 +131,46 @@ export default function Verify() {
   };
 
   return (
-    <div className="gef-auth-shell">
-      <h1 className="gef-title" style={{ textAlign: "center" }}>
-        Verify your email
-      </h1>
-      <p className="gef-subtitle" style={{ textAlign: "center" }}>
-        We sent a 6-digit code to
-        <br />
-        <strong>{email ? maskEmail(email) : "your email"}</strong>
-      </p>
-      <Divider />
-      <Card>
-        <form onSubmit={handleSubmit} className="gef-stack">
-          <div className="gef-otp-row">
-            {otp.map((digit, i) => (
-              <input
-                key={i}
-                ref={(el) => (inputRefs.current[i] = el)}
-                className={`gef-input gef-otp-input${digit ? " filled" : ""}`}
-                maxLength={1}
-                value={digit}
-                onChange={(e) => handleChange(e.target.value, i)}
-                onKeyDown={(e) => handleKeyDown(e, i)}
-                onPaste={(e) => handlePaste(e, i)}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                disabled={loading}
-              />
-            ))}
-          </div>
-          <Button type="submit" variant="primary" block disabled={loading || otp.join("").length !== 6}>
-            {loading ? "Verifying..." : "Verify"}
-          </Button>
-
-          <div style={{ textAlign: "center", fontSize: 13 }}>
-            <span className="gef-hint">Didn&apos;t receive the code? </span>
-            {cooldown > 0 ? (
-              <span className="gef-hint">Resend in 0:{String(cooldown).padStart(2, "0")}</span>
-            ) : (
-              <button
-                type="button"
-                onClick={handleResend}
-                disabled={resending}
-                style={{
-                  background: "none",
-                  border: "none",
-                  padding: 0,
-                  color: "var(--gef-vermillion)",
-                  fontWeight: 600,
-                  cursor: resending ? "not-allowed" : "pointer",
-                  textDecoration: "underline",
-                }}
-              >
-                {resending ? "Resending..." : "Resend OTP"}
-              </button>
-            )}
-          </div>
-        </form>
-      </Card>
-      <p className="gef-hint" style={{ marginTop: 14, textAlign: "center" }}>
-        Wrong email?{" "}
-        <a href="/guardian-evaluation/signup" style={{ color: "var(--gef-vermillion)", fontWeight: 600 }}>
-          Change it
-        </a>
-      </p>
-    </div>
+    <Page bar={{ back: true, title: "Verify email" }} width={460}>
+      <form onSubmit={handleSubmit} className="g-auth g-auth--card" aria-busy={loading}>
+        <div className="g-heading">
+          <h1 className="g-h1">Check your email</h1>
+          <p>Enter the 6-digit code we sent to {email ? maskEmail(email) : "your email"}</p>
+        </div>
+        <div className="g-code" role="group" aria-label="6-digit code">
+          {otp.map((digit, i) => (
+            <input
+              key={i}
+              ref={(el) => (inputRefs.current[i] = el)}
+              maxLength={1}
+              value={digit}
+              onChange={(e) => handleChange(e.target.value, i)}
+              onKeyDown={(e) => handleKeyDown(e, i)}
+              onPaste={(e) => handlePaste(e, i)}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              aria-label={`Digit ${i + 1}`}
+              disabled={loading}
+            />
+          ))}
+        </div>
+        <button type="submit" className="g-btn g-btn--primary g-btn--block" disabled={loading || otp.join("").length !== 6}>
+          {loading ? "Verifying..." : "Verify"}
+        </button>
+        <p className="g-row g-small" style={{ justifyContent: "center", "--gap": "6px" }}>
+          {cooldown > 0 ? (
+            <span className="g-muted">Resend code in 0:{String(cooldown).padStart(2, "0")}</span>
+          ) : (
+            <button type="button" className="g-link" onClick={handleResend} disabled={resending}>
+              {resending ? "Resending..." : "Resend code"}
+            </button>
+          )}
+          <span className="g-muted" aria-hidden="true">·</span>
+          <Link href="/guardian-evaluation/signup" className="g-link">
+            Change email
+          </Link>
+        </p>
+      </form>
+    </Page>
   );
 }
