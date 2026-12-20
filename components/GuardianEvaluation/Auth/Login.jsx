@@ -2,13 +2,14 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { FiMail } from "react-icons/fi";
+import { FiArrowRight, FiMail } from "react-icons/fi";
 import { shubukan_api } from "@/config";
 import { useToast } from "@/components/UIComponent/Toast/Toast";
 import { useGuardianAuth } from "../Context/GuardianAuthContext";
 import { Page } from "../UI/GefNav";
 import { Field, TextInput, PasswordInput } from "../UI/FormFields";
 import EmailCodeForm from "./EmailCodeForm";
+import NoAccountNotice from "./NoAccountNotice";
 
 export default function Login() {
   const router = useRouter();
@@ -18,6 +19,12 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [missingAccount, setMissingAccount] = useState(false);
+
+  const changeEmail = (value) => {
+    setEmail(value);
+    setMissingAccount(false);
+  };
 
   const finishLogin = (token) => {
     login(token);
@@ -27,6 +34,7 @@ export default function Login() {
 
   const changeMode = (nextMode) => {
     setPassword("");
+    setMissingAccount(false);
     setMode(nextMode);
   };
 
@@ -52,6 +60,8 @@ export default function Login() {
         addToast(err.response.data.message || "Please verify your email first", "warning");
         localStorage.setItem("guardian_verify_email", email);
         router.push("/guardian-evaluation/verify");
+      } else if (err.response?.status === 404) {
+        setMissingAccount(true);
       } else {
         addToast(err.response?.data?.message || "Login failed", "error");
       }
@@ -74,7 +84,7 @@ export default function Login() {
                 type="email"
                 autoComplete="username"
                 value={email}
-                onChange={setEmail}
+                onChange={changeEmail}
                 placeholder="you@example.com"
                 lead={<FiMail size={18} />}
                 disabled={loading}
@@ -97,7 +107,8 @@ export default function Login() {
                 Forgot password?
               </button>
             </div>
-            <button type="submit" className="g-btn g-btn--primary g-btn--block" disabled={loading}>
+            {missingAccount ? <NoAccountNotice /> : null}
+            <button type="submit" className={`g-btn ${missingAccount ? "g-btn--secondary" : "g-btn--primary"} g-btn--block`} disabled={loading}>
               {loading ? "Logging in..." : "Log in"}
             </button>
             <div className="g-or">or</div>
@@ -116,12 +127,15 @@ export default function Login() {
             onBack={() => changeMode("password")}
           />
         )}
-        <p className="g-auth__end g-row g-small" style={{ justifyContent: "center", "--gap": "6px" }}>
-          <span className="g-muted">New here?</span>
-          <Link href="/guardian-evaluation/signup" className="g-link">
-            Create an account
+        {mode !== "reset" ? (
+          <Link href="/guardian-evaluation/signup" className="g-auth-new">
+            <span className="g-auth-new__text">
+              <span className="g-muted">New here?</span>
+              <strong>Create an account</strong>
+            </span>
+            <FiArrowRight size={20} aria-hidden="true" />
           </Link>
-        </p>
+        ) : null}
       </div>
     </Page>
   );
