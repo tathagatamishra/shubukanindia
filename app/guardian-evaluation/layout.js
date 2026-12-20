@@ -1,5 +1,4 @@
 import { Figtree } from "next/font/google";
-import "@/components/GuardianEvaluation/gef-theme.css";
 import "@/components/GuardianEvaluation/gef-ui.css";
 import { GuardianAuthProvider } from "@/components/GuardianEvaluation/Context/GuardianAuthContext";
 import { FormFontSizeProvider } from "@/components/GuardianEvaluation/Context/FormFontSizeContext";

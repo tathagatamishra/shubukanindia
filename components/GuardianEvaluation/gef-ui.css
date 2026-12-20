@@ -217,6 +217,8 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+  /* Inputs line up even when one label wraps. */
+  align-items: end;
 }
 
 .g-split--narrow-first {
@@ -233,9 +235,7 @@
   align-items: center;
   gap: 8px;
   padding: 0 8px 0 16px;
-  background: rgba(250, 243, 231, 0.92);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: var(--rice);
   border-bottom: 1px solid rgba(28, 26, 23, 0.1);
 }
 
@@ -410,6 +410,13 @@
 
 .g-account-pill.is-active {
   border-color: var(--verm);
+}
+
+/* Phones have Account in the bottom bar. */
+@media (max-width: 899px) {
+  .g-bar__account {
+    display: none;
+  }
 }
 
 /* ---------- small header tools: Translate and text size ---------- */
@@ -861,7 +868,8 @@
 .g-check-row {
   width: 100%;
   min-height: 48px;
-  padding: 0 14px;
+  padding: 11px 14px;
+  line-height: 1.4;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1474,12 +1482,19 @@
 body > .skiptranslate,
 .goog-te-banner-frame,
 #goog-gt-tt,
-.goog-te-balloon-frame {
+.goog-te-balloon-frame,
+.goog-tooltip,
+.goog-tooltip:hover {
   display: none !important;
 }
 
 body {
   top: 0 !important;
+}
+
+.goog-text-highlight {
+  background: none !important;
+  box-shadow: none !important;
 }
 
 /* ---------- calendars ---------- */
@@ -1965,4 +1980,656 @@ body {
 
 .g-setting--block .g-textsize {
   width: auto;
+}
+
+/* ---------- belt rank picker (coloured like the real belts) ---------- */
+.gef-rank-select {
+  position: relative;
+  width: 100%;
+}
+
+.gef-rank-select-trigger {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-size: var(--fs-body);
+  color: var(--ink);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.gef-rank-select-trigger.is-empty {
+  color: var(--faint);
+}
+
+.gef-rank-select-trigger:focus-visible {
+  outline: 2px solid var(--verm);
+  outline-offset: 2px;
+}
+
+.gef-rank-select-trigger-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.gef-rank-select-chevron {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+
+.gef-rank-select-trigger:not(.is-empty) .gef-rank-select-chevron {
+  color: currentColor;
+  opacity: 0.8;
+}
+
+.gef-rank-select-panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow-pop);
+}
+
+.gef-rank-option {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-size: var(--fs-label);
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+}
+
+.gef-rank-option.active {
+  outline: 2px solid var(--verm);
+  outline-offset: 1px;
+}
+
+.gef-rank-stripes {
+  display: inline-flex;
+  gap: 3px;
+  flex: none;
+}
+
+.gef-rank-stripe {
+  width: 4px;
+  height: 16px;
+  border-radius: 1px;
+  background: #ff3131;
+}
+
+/* ---------- evaluation form ---------- */
+.g-form-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.g-form-side {
+  display: none;
+}
+
+.g-form-main {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+.g-form-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.g-form-title h1 {
+  flex: 1;
+}
+
+.g-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  scroll-margin-top: calc(var(--bar-h) + 16px);
+}
+
+.g-section-head .g-divider {
+  margin: 12px 0 18px;
+}
+
+.g-section-head h2 {
+  scroll-margin-top: calc(var(--bar-h) + 16px);
+  outline: none;
+}
+
+.g-missing {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--verm-tint);
+  color: var(--verm);
+  font-size: var(--fs-small);
+}
+
+.g-missing summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.g-missing ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.g-field--q > .g-field__label {
+  font-size: var(--fs-body);
+  line-height: 1.47;
+}
+
+.g-field--q {
+  gap: 10px;
+}
+
+.g-field--q > .g-field__hint {
+  order: -1;
+  margin-top: -8px;
+}
+
+.g-field--q > .g-field__label {
+  order: -2;
+}
+
+.g-info {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--rice);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.g-info dt {
+  font-size: var(--fs-small);
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.g-info dd {
+  margin: 2px 0 0;
+  font-weight: 500;
+}
+
+.g-action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  margin: 4px calc(-1 * var(--pad)) -24px;
+  padding: 12px var(--pad) calc(12px + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 12px;
+  background: var(--surface);
+  border-top: 1px solid rgba(28, 26, 23, 0.1);
+}
+
+.g-action-bar .g-btn {
+  flex: 1;
+  padding: 0 12px;
+}
+
+.g-readonly-note {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--grey-tint);
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
+/* Submitted form: each section opens and closes. */
+.g-collapse {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+
+.g-collapse > summary {
+  list-style: none;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.g-collapse > summary::-webkit-details-marker {
+  display: none;
+}
+
+.g-collapse > summary .g-chevron {
+  transition: transform 0.2s;
+  color: var(--muted);
+  flex: none;
+}
+
+.g-collapse[open] > summary .g-chevron {
+  transform: rotate(180deg);
+}
+
+.g-collapse__body {
+  padding: 0 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.g-collapse .g-section-head .g-divider {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .g-form-layout {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 32px;
+  }
+
+  .g-form-side {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 280px;
+    flex: none;
+    position: sticky;
+    top: calc(var(--bar-h) + 24px);
+  }
+
+  .g-form-main {
+    flex: 1;
+  }
+
+  .g-form-who {
+    display: none;
+  }
+
+  .g-action-bar {
+    margin: 4px 0 0;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: var(--shadow-pop);
+    bottom: 16px;
+    padding: 12px;
+  }
+}
+
+.g-section-index {
+  padding: 12px;
+  gap: 4px;
+}
+
+.g-section-index a {
+  min-height: 44px;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.g-section-index a.is-now {
+  background: var(--verm-tint);
+  color: var(--verm);
+  font-weight: 600;
+}
+
+.g-section-index__dot {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--grey-tint);
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.is-now > .g-section-index__dot {
+  background: var(--verm);
+  color: #fff;
+}
+
+/* ---------- staff and admin ---------- */
+.g-phone-only-flex {
+  display: flex;
+}
+
+/* Icon and label on one line. */
+.g-segmented button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.g-date-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.g-date-btn.is-empty {
+  color: var(--faint);
+}
+
+.g-date-btn svg {
+  color: var(--muted);
+  flex: none;
+}
+
+/* 4½ rows show, the rest scroll. */
+.g-pick-list--instructors {
+  max-height: 306px;
+}
+
+.g-avatar--photo {
+  object-fit: cover;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+.g-admin-new {
+  flex: 1;
+}
+
+.g-table {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.g-table__head {
+  display: none;
+}
+
+.g-table__row {
+  position: relative;
+  padding: 14px 16px;
+  display: grid;
+  gap: 6px;
+  border-bottom: 1px solid rgba(28, 26, 23, 0.1);
+}
+
+.g-table__row:last-child {
+  border-bottom: 0;
+}
+
+/* Phone: a card-like row per window. */
+.g-window-row {
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: "title title menu" "status dates dates" "ins ins ins";
+  align-items: start;
+  column-gap: 8px;
+}
+
+.g-window-row__title {
+  grid-area: title;
+}
+
+.g-window-row__menu {
+  grid-area: menu;
+  margin: -8px -8px 0 0;
+}
+
+.g-window-row__status {
+  grid-area: status;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.g-window-row__dates {
+  grid-area: dates;
+  align-self: center;
+}
+
+.g-window-row__ins {
+  grid-area: ins;
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.g-window-row__ins svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.g-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.g-filters__chips {
+  --gap: 8px;
+  flex-wrap: wrap;
+}
+
+.g-chip-select {
+  width: auto;
+  min-height: 40px;
+  max-width: 100%;
+  padding: 0 34px 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b6259' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;
+  appearance: none;
+  font: inherit;
+  font-size: var(--fs-label);
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.g-sub-row {
+  grid-template-columns: 1fr auto;
+  padding-right: 8px;
+  gap: 2px 12px;
+}
+
+.g-sub-row > [role="cell"] {
+  grid-column: 1;
+  position: relative;
+  pointer-events: none;
+}
+
+.g-sub-row > .g-sub-row__dl {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+  pointer-events: auto;
+  z-index: 1;
+}
+
+.g-sub-row__open {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.g-sub-row:hover {
+  background: var(--rice);
+}
+
+.g-icon-btn--line {
+  border: 1px solid var(--line-strong);
+  width: 40px;
+  height: 40px;
+}
+
+.g-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.g-pdf {
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 2px 10px rgba(28, 26, 23, 0.12);
+  overflow: hidden;
+  min-height: 200px;
+}
+
+.g-pdf__wait {
+  height: 420px;
+  border-radius: 0;
+}
+
+.g-pdf__page canvas {
+  display: block;
+  max-width: 100%;
+  height: auto !important;
+}
+
+/* Phones: the form viewer fills the screen. */
+@media (max-width: 899px) {
+  .g-sheet--full {
+    max-height: 100dvh;
+    height: 100dvh;
+    border-radius: 0;
+    padding-top: calc(10px + env(safe-area-inset-top));
+  }
+
+  .g-sheet--full .g-sheet__handle {
+    display: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .g-phone-only-flex {
+    display: none;
+  }
+
+  .g-admin-new {
+    flex: none;
+  }
+
+  .g-pick-list--instructors {
+    max-height: 292px;
+  }
+
+  .g-table__head {
+    display: grid;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 20px;
+    background: var(--rice);
+    border-bottom: 1px solid var(--line);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .g-table__row {
+    padding: 0 20px;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .g-table__head,
+  .g-window-row {
+    grid-template-columns: 380px 240px 1fr 110px 36px;
+    grid-template-areas: none;
+    gap: 16px;
+  }
+
+  .g-window-row {
+    min-height: 64px;
+  }
+
+  .g-window-row > * {
+    grid-area: auto !important;
+    margin: 0 !important;
+  }
+
+  .g-window-row__ins svg {
+    display: none;
+  }
+
+  .g-table--subs .g-table__head,
+  .g-sub-row {
+    grid-template-columns: 260px 1fr 200px 140px 44px;
+    gap: 16px;
+  }
+
+  .g-sub-row {
+    min-height: 60px;
+    padding-right: 20px;
+  }
+
+  .g-sub-row > [role="cell"],
+  .g-sub-row > .g-sub-row__dl {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .g-filters {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .g-filters__chips {
+    flex-wrap: nowrap;
+  }
+}
+
+/* The site wrapper hides sideways overflow with overflow-x: hidden (an
+   inline style in app/layout.js), which stops sticky headers from sticking.
+   On these pages, clip instead. */
+html:has(.gef-app),
+body:has(.gef-app),
+.App:has(.gef-app) {
+  overflow-x: clip !important;
+  overflow-y: visible !important;
 }

@@ -40,6 +40,7 @@ export function AppBar({
   textSize = false,
   right = null,
   desktopRight = null,
+  tabList = null,
 }) {
   const router = useRouter();
   const pathname = usePathname() || "";
@@ -77,6 +78,16 @@ export function AppBar({
               <t.icon size={18} aria-hidden="true" />
               {t.label}
             </Link>
+          ))}
+        </nav>
+      ) : null}
+      {tabList ? (
+        <nav className="g-bar__tabs" aria-label="Main">
+          {tabList.map((t) => (
+            <button key={t.key} type="button" className={`g-tab ${t.active ? "is-active" : ""}`} aria-current={t.active ? "page" : undefined} onClick={t.onSelect}>
+              {t.icon ? <t.icon size={18} aria-hidden="true" /> : null}
+              {t.label}
+            </button>
           ))}
         </nav>
       ) : null}

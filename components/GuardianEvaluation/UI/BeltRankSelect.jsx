@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useRef, useEffect } from "react";
 import { FiChevronDown } from "react-icons/fi";
+import { useReadOnly } from "./FormFields";
 
 // Belt/rank ladder, colored to match the physical belts (brown kyus carry the
 // red stripe count used on the real dojo marksheet).
@@ -29,7 +30,8 @@ function Stripes({ count }) {
   );
 }
 
-export default function BeltRankSelect({ value, onChange, placeholder = "Select current rank..." }) {
+export default function BeltRankSelect({ value, onChange, placeholder = "Select current rank...", id }) {
+  const readOnly = useReadOnly();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -38,21 +40,23 @@ export default function BeltRankSelect({ value, onChange, placeholder = "Select 
     const onClickOutside = (e) => {
       if (ref.current && !ref.current.contains(e.target)) setOpen(false);
     };
-    document.addEventListener("mousedown", onClickOutside);
-    return () => document.removeEventListener("mousedown", onClickOutside);
+    document.addEventListener("pointerdown", onClickOutside);
+    return () => document.removeEventListener("pointerdown", onClickOutside);
   }, [open]);
 
   const selected = BELT_RANKS.find((r) => r.value === value);
+  if (readOnly) return <div className={`g-answer ${value ? "" : "g-answer--empty"}`}>{value || "—"}</div>;
 
   return (
     <div className="gef-rank-select" ref={ref}>
       <button
+        id={id}
         type="button"
-        className="gef-rank-select-trigger"
+        className={`gef-rank-select-trigger ${selected ? "" : "is-empty"}`}
         onClick={() => setOpen((o) => !o)}
         style={
           selected
-            ? { background: selected.bg, color: selected.color, borderColor: selected.border ? "var(--gef-line)" : "transparent" }
+            ? { background: selected.bg, color: selected.color, borderColor: selected.border ? "rgba(28, 26, 23, 0.18)" : "transparent" }
             : undefined
         }
         aria-haspopup="listbox"
@@ -74,7 +78,7 @@ export default function BeltRankSelect({ value, onChange, placeholder = "Select 
               role="option"
               aria-selected={r.value === value}
               className={`gef-rank-option ${r.value === value ? "active" : ""}`}
-              style={{ background: r.bg, color: r.color, borderColor: r.border ? "var(--gef-line)" : "transparent" }}
+              style={{ background: r.bg, color: r.color, borderColor: r.border ? "rgba(28, 26, 23, 0.18)" : "transparent" }}
               onClick={() => {
                 onChange(r.value);
                 setOpen(false);

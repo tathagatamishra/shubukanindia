@@ -1,36 +1,23 @@
 "use client";
 import React, { useEffect, useState } from "react";
+import { FiPlus, FiUsers, FiEdit2, FiLock } from "react-icons/fi";
 import { shubukan_api } from "@/config";
 import { useToast } from "@/components/UIComponent/Toast/Toast";
-import { Card } from "../UI/Basics";
-import { Field, TextInput, ChipMultiSelect } from "../UI/FormFields";
-import Button from "../UI/Button";
-import EditWindowModal from "./EditWindowModal";
+import { WindowBadge } from "../UI/Basics";
+import Menu from "../UI/Menu";
 import ConfirmModal from "../UI/ConfirmModal";
+import WindowSheet from "./WindowSheet";
 import { formatWindowDate, getWindowStatus } from "../Window/windowDates";
+import { loadDojoCards, matchDojo } from "./instructorDirectory";
 
-const STATUS_BADGE = {
-  scheduled: { label: "Scheduled", className: "gef-badge--draft" },
-  open: { label: "Open", className: "gef-badge--submitted" },
-  closed: { label: "Closed", className: "gef-badge--pending" },
-};
-
-// Auth (unauthenticated + unauthorized) is gated one level up by
-// app/guardian-evaluation/admin/layout.js - by the time this mounts, adminToken
-// is guaranteed present and valid.
+// Auth is checked one level up (app/guardian-evaluation/admin/layout.js).
 export default function AdminWindowManager() {
   const { addToast } = useToast();
   const [token, setToken] = useState(null);
   const [instructors, setInstructors] = useState([]);
   const [windows, setWindows] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [creating, setCreating] = useState(false);
-
-  const [title, setTitle] = useState("");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
-  const [selectedCodes, setSelectedCodes] = useState([]);
-  const [editingWindow, setEditingWindow] = useState(null);
+  const [sheet, setSheet] = useState(null); // { window } — window is null for a new one
   const [closingWindow, setClosingWindow] = useState(null);
 
   useEffect(() => {
@@ -44,9 +31,15 @@ export default function AdminWindowManager() {
     Promise.all([
       shubukan_api.get("/admin/instructors", { headers }),
       shubukan_api.get("/admin/evaluation-window", { headers }),
+      loadDojoCards().catch(() => []),
     ])
-      .then(([instRes, winRes]) => {
-        setInstructors(instRes.data.instructors || []);
+      .then(([instRes, winRes, cards]) => {
+        setInstructors(
+          (instRes.data.instructors || []).map((i) => {
+            const d = matchDojo(i.name, cards);
+            return { ...i, dojoName: d?.dojoName || "", photo: d?.photo || "" };
+          }),
+        );
         setWindows(winRes.data.data || []);
       })
       .catch(() => addToast("Could not load admin data", "error"))
@@ -54,33 +47,10 @@ export default function AdminWindowManager() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const refreshWindows = () => {
-    const headers = { Authorization: `Bearer ${token}` };
-    shubukan_api.get("/admin/evaluation-window", { headers }).then((res) => setWindows(res.data.data || []));
-  };
-
-  const handleCreate = async (e) => {
-    e.preventDefault();
-    if (!title || !startDate || !endDate || selectedCodes.length === 0) {
-      return addToast("Please fill title, dates and select at least one instructor", "warning");
-    }
-    setCreating(true);
-    try {
-      await shubukan_api.post(
-        "/admin/evaluation-window",
-        { title, startDate, endDate, instructorCodes: selectedCodes },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      addToast("Evaluation window opened and guardians notified", "success");
-      setTitle("");
-      setStartDate("");
-      setEndDate("");
-      setSelectedCodes([]);
-      refreshWindows();
-    } catch (err) {
-      addToast(err.response?.data?.message || "Could not create window", "error");
-    } finally {
-      setCreating(false);
-    }
+    shubukan_api
+      .get("/admin/evaluation-window", { headers: { Authorization: `Bearer ${token}` } })
+      .then((res) => setWindows(res.data.data || []))
+      .catch(() => {});
   };
 
   const handleCloseEarly = async (id) => {
@@ -95,100 +65,84 @@ export default function AdminWindowManager() {
     }
   };
 
-  if (loading) return <p className="gef-hint">Loading...</p>;
-
-  const instructorNames = new Map(instructors.map((i) => [i.instructorId, i.name]));
+  const names = new Map(instructors.map((i) => [i.instructorId, i.name]));
 
   return (
-    <div className="gef-stack">
-      <Card title="Open a New Window">
-        <p className="gef-section-note">
-          Opening a window emails every guardian whose child trains under the instructors you select, inviting
-          them to fill the evaluation form before it closes.
-        </p>
-        <form onSubmit={handleCreate} className="gef-stack">
-          <Field label="Title" required hint="Shown to guardians, e.g. what this evaluation round is for">
-            <TextInput value={title} onChange={setTitle} placeholder="e.g. Q1 2026 Evaluation" />
-          </Field>
-          <div className="gef-row">
-            <Field label="Start Date" required>
-              <TextInput type="date" value={startDate} onChange={setStartDate} />
-            </Field>
-            <Field label="End Date" required hint="The form locks automatically after this date">
-              <TextInput type="date" value={endDate} onChange={setEndDate} />
-            </Field>
-          </div>
-          <Field label="Instructors" required hint="Only guardians of students under these instructors will be notified">
-            <ChipMultiSelect
-              value={selectedCodes}
-              onChange={setSelectedCodes}
-              options={instructors.map((i) => ({ value: i.instructorId, label: i.name }))}
-            />
-          </Field>
-          <Button type="submit" variant="primary" block disabled={creating}>
-            {creating ? "Opening..." : "Open Window & Notify Guardians"}
-          </Button>
-        </form>
-      </Card>
+    <div className="g-stack" style={{ "--gap": "16px" }}>
+      <div className="g-row">
+        <h1 className="g-h1 g-grow g-desktop-only">Evaluation windows</h1>
+        <button type="button" className="g-btn g-btn--primary g-admin-new" onClick={() => setSheet({ window: null })} disabled={loading}>
+          <FiPlus size={20} aria-hidden="true" />
+          New window
+        </button>
+      </div>
 
-      <Card title="All Windows">
-        {windows.length === 0 ? (
-          <p className="gef-empty">No windows scheduled yet.</p>
-        ) : (
-          <div className="gef-list">
-            {windows.map((w) => {
-              const status = getWindowStatus(w);
-              const badge = STATUS_BADGE[status];
-              return (
-                <div key={w._id} className="gef-row-card" style={{ alignItems: "flex-start" }}>
-                  <div>
-                    <div className="gef-row-card-title">{w.title}</div>
-                    <div className="gef-row-card-sub">
-                      {formatWindowDate(w.startDate)} - {formatWindowDate(w.endDate)}
-                    </div>
-                    <div className="gef-row-card-sub">
-                      Instructors: {w.instructorCodes.map((c) => instructorNames.get(c) || c).join(", ")}
-                    </div>
-                    <span
-                      className={`gef-badge ${badge.className}`}
-                      style={{ marginTop: 8, display: "inline-block" }}
-                    >
-                      {badge.label}
-                    </span>
-                  </div>
+      {loading ? (
+        <div className="g-skeleton" style={{ height: 180 }} />
+      ) : windows.length === 0 ? (
+        <div className="g-card g-empty">No windows yet.</div>
+      ) : (
+        <div className="g-table" role="table" aria-label="Evaluation windows">
+          <div className="g-table__head" role="row">
+            <span role="columnheader">Window</span>
+            <span role="columnheader">Dates</span>
+            <span role="columnheader">Instructors</span>
+            <span role="columnheader">Status</span>
+            <span role="columnheader" aria-label="Actions" />
+          </div>
+          {windows.map((w) => {
+            const status = getWindowStatus(w);
+            const ins = (w.instructorCodes || []).map((c) => names.get(c) || c).join(", ");
+            return (
+              <div key={w._id} className="g-table__row g-window-row" role="row">
+                <span role="cell" className="g-bold g-window-row__title">
+                  {w.title}
+                </span>
+                <span role="cell" className="g-small g-muted g-window-row__dates">
+                  {formatWindowDate(w.startDate)} – {formatWindowDate(w.endDate)}
+                </span>
+                <span role="cell" className="g-small g-muted g-window-row__ins">
+                  <FiUsers size={16} className="g-phone-only" aria-hidden="true" />
+                  {ins}
+                </span>
+                <span role="cell" className="g-window-row__status">
+                  <WindowBadge status={status} />
+                </span>
+                <span role="cell" className="g-window-row__menu">
                   {status !== "closed" ? (
-                    <div className="gef-row-card-actions">
-                      <Button size="sm" variant="outline" onClick={() => setEditingWindow(w)}>
-                        Edit
-                      </Button>
-                      <Button size="sm" variant="danger" onClick={() => setClosingWindow(w)}>
-                        Close Early
-                      </Button>
-                    </div>
+                    <Menu
+                      label={`Actions for ${w.title}`}
+                      items={[
+                        { label: "Edit", icon: FiEdit2, onSelect: () => setSheet({ window: w }) },
+                        { label: "Close early", icon: FiLock, danger: true, onSelect: () => setClosingWindow(w) },
+                      ]}
+                    />
                   ) : null}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </Card>
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
-      <EditWindowModal
-        open={!!editingWindow}
-        evaluationWindow={editingWindow}
+      <WindowSheet
+        open={!!sheet}
+        evaluationWindow={sheet?.window || null}
         instructors={instructors}
         token={token}
-        onClose={() => setEditingWindow(null)}
-        onUpdated={refreshWindows}
+        onClose={() => setSheet(null)}
+        onSaved={refreshWindows}
       />
 
       <ConfirmModal
         open={!!closingWindow}
         onClose={() => setClosingWindow(null)}
         onConfirm={() => handleCloseEarly(closingWindow._id)}
-        title="Close Window Early"
+        title="Close this window early?"
         message={`Close "${closingWindow?.title || "this window"}" now? Guardians won't be able to submit or edit forms for it anymore.`}
-        confirmLabel="Close Early"
+        confirmLabel="Close early"
+        icon={<FiLock size={18} aria-hidden="true" />}
+        variant="danger"
       />
     </div>
   );
