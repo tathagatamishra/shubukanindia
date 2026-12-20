@@ -73,6 +73,31 @@ function clearCookieLang() {
   document.cookie = `googtrans=; ${expire}; domain=.${host.replace(/^www\./, "")}`;
 }
 
+// Google's hidden <select> appears before its language list is filled in, and the
+// first change event is sometimes ignored. Wait for this language's option, pick it,
+// and pick it once more if the page has not started translating.
+function applyLanguage(code) {
+  let tries = 0;
+  const pick = (combo) => {
+    combo.value = code;
+    combo.dispatchEvent(new Event("change"));
+  };
+  const translated = () => /\btranslated-(ltr|rtl)\b/.test(document.documentElement.className);
+  const attempt = () => {
+    const combo = document.querySelector("select.goog-te-combo");
+    const ready = combo && [...combo.options].some((o) => o.value === code);
+    if (!ready) {
+      if (tries++ < 60) setTimeout(attempt, 150);
+      return;
+    }
+    pick(combo);
+    setTimeout(() => {
+      if (!translated()) pick(combo);
+    }, 900);
+  };
+  attempt();
+}
+
 const LanguageContext = createContext(null);
 
 // One Language sheet for the whole app; any Translate button opens it.
@@ -98,17 +123,7 @@ export function LanguageProvider({ children }) {
       window.location.reload();
       return;
     }
-    loadWidget().then(() => {
-      let tries = 0;
-      const apply = () => {
-        const combo = document.querySelector("select.goog-te-combo");
-        if (!combo) return tries++ < 20 && setTimeout(apply, 250);
-        combo.value = code;
-        combo.dispatchEvent(new Event("change"));
-        return true;
-      };
-      apply();
-    });
+    loadWidget().then(() => applyLanguage(code));
   }, []);
 
   const value = useMemo(

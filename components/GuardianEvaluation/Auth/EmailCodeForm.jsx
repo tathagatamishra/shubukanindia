@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { shubukan_api } from "@/config";
+import NoAccountNotice from "./NoAccountNotice";
 import Button from "../UI/Button";
 import { Field, TextInput } from "../UI/FormFields";
 
@@ -15,6 +16,7 @@ export default function EmailCodeForm({ purpose, email, setEmail, onComplete, on
   const [error, setError] = useState("");
   const [pending, setPending] = useState("");
   const [cooldown, setCooldown] = useState(0);
+  const [missingAccount, setMissingAccount] = useState(false);
   const resetting = purpose === "reset";
   const busy = Boolean(pending);
 
@@ -35,7 +37,9 @@ export default function EmailCodeForm({ purpose, email, setEmail, onComplete, on
       setOtp("");
       setCooldown(RESEND_SECONDS);
     } catch (err) {
-      setError(err.response?.data?.message || "Could not send a code. Please try again.");
+      const noAccount = err.response?.data?.code === "NO_ACCOUNT";
+      setMissingAccount(noAccount);
+      setError(noAccount ? "" : err.response?.data?.message || "Could not send a code. Please try again.");
     } finally {
       setPending("");
     }
@@ -78,7 +82,10 @@ export default function EmailCodeForm({ purpose, email, setEmail, onComplete, on
             autoComplete="email"
             placeholder="you@example.com"
             value={email}
-            onChange={setEmail}
+            onChange={(value) => {
+              setEmail(value);
+              setMissingAccount(false);
+            }}
             disabled={busy}
             required
           />
@@ -133,7 +140,8 @@ export default function EmailCodeForm({ purpose, email, setEmail, onComplete, on
         </>
       )}
       {error && <p className="g-field__error" role="alert">{error}</p>}
-      <Button type="submit" block disabled={busy}>
+      {missingAccount ? <NoAccountNotice /> : null}
+      <Button type="submit" block variant={missingAccount ? "secondary" : undefined} disabled={busy}>
         {notice
           ? pending === "verifying" ? "Verifying..." : resetting ? "Reset Password" : "Log In"
           : pending === "sending" ? "Sending..." : "Send Email Code"}
