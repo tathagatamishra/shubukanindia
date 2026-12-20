@@ -2,9 +2,7 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { shubukan_api } from "@/config";
 import { useToast } from "@/components/UIComponent/Toast/Toast";
-import { Card, Divider } from "../UI/Basics";
 import { Field, TextInput } from "../UI/FormFields";
-import Button from "../UI/Button";
 
 const RESEND_COOLDOWN = 60; // seconds
 
@@ -131,104 +129,64 @@ export default function InstructorLogin({ onLoggedIn }) {
     inputRefs.current[Math.min(index + digits.length, otp.length - 1)]?.focus();
   };
 
+  if (stage === "email") {
+    return (
+      <form onSubmit={requestOtp} className="g-stack" style={{ "--gap": "20px" }} aria-busy={loading}>
+        <Field label="Email" htmlFor="instructor-email">
+          <TextInput id="instructor-email" type="email" value={email} onChange={setEmail} placeholder="you@example.com" autoComplete="email" required />
+        </Field>
+        <button type="submit" className="g-btn g-btn--primary g-btn--block" disabled={loading}>
+          {loading ? "Sending OTP..." : "Send OTP"}
+        </button>
+        <p className="g-small g-muted g-center">Admins sign in with their ID and password.</p>
+      </form>
+    );
+  }
+
   return (
-    <div className="gef-auth-shell">
-      <h1 className="gef-title" style={{ textAlign: "center" }}>
-        {stage === "otp" ? "Verify your email" : "Instructor Login"}
-      </h1>
-      <p className="gef-subtitle" style={{ textAlign: "center" }}>
-        {stage === "otp" ? (
-          <>
-            We sent a 6-digit code to
-            <br />
-            <strong>{maskEmail(email)}</strong>
-          </>
+    <form onSubmit={verify} className="g-stack" style={{ "--gap": "20px" }} aria-busy={loading}>
+      <p className="g-muted">Enter the 6-digit code we sent to {maskEmail(email)}</p>
+      <div className="g-code" role="group" aria-label="6-digit code">
+        {otp.map((digit, i) => (
+          <input
+            key={i}
+            ref={(el) => (inputRefs.current[i] = el)}
+            maxLength={1}
+            value={digit}
+            onChange={(e) => handleChange(e.target.value, i)}
+            onKeyDown={(e) => handleKeyDown(e, i)}
+            onPaste={(e) => handlePaste(e, i)}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            aria-label={`Digit ${i + 1}`}
+            disabled={loading}
+          />
+        ))}
+      </div>
+      <button type="submit" className="g-btn g-btn--primary g-btn--block" disabled={loading || otp.join("").length !== 6}>
+        {loading ? "Verifying..." : "Verify & log in"}
+      </button>
+      <p className="g-row g-small" style={{ justifyContent: "center", "--gap": "6px" }}>
+        {cooldown > 0 ? (
+          <span className="g-muted">Resend code in 0:{String(cooldown).padStart(2, "0")}</span>
         ) : (
-          "Log in to view your students' submitted evaluation forms."
+          <button type="button" className="g-link" onClick={handleResend} disabled={resending}>
+            {resending ? "Resending..." : "Resend code"}
+          </button>
         )}
+        <span className="g-muted" aria-hidden="true">·</span>
+        <button
+          type="button"
+          className="g-link"
+          onClick={() => {
+            setStage("email");
+            setOtp(new Array(6).fill(""));
+            setCooldown(0);
+          }}
+        >
+          Change email
+        </button>
       </p>
-      <Divider />
-      <Card>
-        {stage === "email" ? (
-          <form onSubmit={requestOtp} className="gef-stack">
-            <Field label="Email" required>
-              <TextInput type="email" value={email} onChange={setEmail} placeholder="you@example.com" required />
-            </Field>
-            <Button type="submit" variant="primary" block disabled={loading}>
-              {loading ? "Sending OTP..." : "Send OTP"}
-            </Button>
-          </form>
-        ) : (
-          <form onSubmit={verify} className="gef-stack">
-            <div className="gef-otp-row">
-              {otp.map((digit, i) => (
-                <input
-                  key={i}
-                  ref={(el) => (inputRefs.current[i] = el)}
-                  className={`gef-input gef-otp-input${digit ? " filled" : ""}`}
-                  maxLength={1}
-                  value={digit}
-                  onChange={(e) => handleChange(e.target.value, i)}
-                  onKeyDown={(e) => handleKeyDown(e, i)}
-                  onPaste={(e) => handlePaste(e, i)}
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  disabled={loading}
-                />
-              ))}
-            </div>
-            <Button type="submit" variant="primary" block disabled={loading || otp.join("").length !== 6}>
-              {loading ? "Verifying..." : "Verify & Log In"}
-            </Button>
-
-            <div style={{ textAlign: "center", fontSize: 13 }}>
-              <span className="gef-hint">Didn&apos;t receive the code? </span>
-              {cooldown > 0 ? (
-                <span className="gef-hint">Resend in 0:{String(cooldown).padStart(2, "0")}</span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleResend}
-                  disabled={resending}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    padding: 0,
-                    color: "var(--gef-vermillion)",
-                    fontWeight: 600,
-                    cursor: resending ? "not-allowed" : "pointer",
-                    textDecoration: "underline",
-                  }}
-                >
-                  {resending ? "Resending..." : "Resend OTP"}
-                </button>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setStage("email");
-                setOtp(new Array(6).fill(""));
-                setCooldown(0);
-              }}
-              style={{
-                background: "none",
-                border: "none",
-                padding: 0,
-                margin: "0 auto",
-                display: "block",
-                color: "var(--gef-charcoal)",
-                fontSize: 12,
-                textDecoration: "underline",
-                cursor: "pointer",
-              }}
-            >
-              Use a different email
-            </button>
-          </form>
-        )}
-      </Card>
-    </div>
+    </form>
   );
 }

@@ -3,40 +3,37 @@ import React from "react";
 
 export function Card({ title, children, className = "", style }) {
   return (
-    <div className={`gef-card ${className}`} style={style}>
-      {title ? <h3 className="gef-card-title">{title}</h3> : null}
+    <div className={`g-card ${className}`} style={style}>
+      {title ? <h2 className="g-h3">{title}</h2> : null}
       {children}
     </div>
   );
 }
 
 export function Divider() {
-  return <div className="gef-divider" />;
+  return <hr className="g-divider" />;
 }
 
-// Plain section heading for a long, continuous form (no boxed card),
-// mirroring the printed marksheet's section titles + instruction line.
-export function SectionHeading({ id, title, instruction, missingFields = [] }) {
+// A form section: a divider, the section title and its small instruction.
+// Lists the required answers still missing after a failed submit.
+export function SectionHeading({ id, title, instruction, missingFields = [], first = false }) {
   const incomplete = missingFields.length > 0;
   return (
-    <div className={`gef-doc-section-heading${incomplete ? " gef-doc-section-heading--incomplete" : ""}`}>
-      <h2
-        id={id}
-        tabIndex={id ? -1 : undefined}
-        aria-describedby={incomplete ? `${id}-missing` : undefined}
-        className="gef-doc-section-title"
-      >
+    <div className={`g-section-head ${first ? "is-first" : ""} ${incomplete ? "is-incomplete" : ""}`}>
+      {!first ? <hr className="g-divider" /> : null}
+      <h2 id={id} tabIndex={id ? -1 : undefined} aria-describedby={incomplete ? `${id}-missing` : undefined} className="g-h2">
         {title}
       </h2>
-      {instruction ? <p className="gef-doc-instruction">{instruction}</p> : null}
-      <div className="gef-doc-rule" />
+      {instruction ? <p className="g-small g-muted">{instruction}</p> : null}
       {incomplete && (
-        <details className="gef-section-issues">
+        <details className="g-missing" open>
           <summary id={`${id}-missing`}>
             {missingFields.length} required {missingFields.length === 1 ? "answer" : "answers"} missing
           </summary>
           <ul>
-            {missingFields.map((label) => <li key={label}>{label}</li>)}
+            {missingFields.map((label) => (
+              <li key={label}>{label}</li>
+            ))}
           </ul>
         </details>
       )}
@@ -44,14 +41,17 @@ export function SectionHeading({ id, title, instruction, missingFields = [] }) {
   );
 }
 
-export function Stamp({ children, color = "vermillion" }) {
-  const cls = color === "gold" ? "gef-stamp--gold" : color === "ink" ? "gef-stamp--ink" : "";
-  return <span className={`gef-stamp ${cls}`}>{children}</span>;
+// home: the labels used on learner cards ("Not started", "Draft saved");
+// otherwise the form's own labels ("Pending", "Draft", "Submitted").
+export function StatusBadge({ status, home = false }) {
+  const cls = status === "submitted" ? "g-badge--green" : status === "draft" ? "g-badge--amber" : "";
+  const label =
+    status === "submitted" ? "Submitted" : status === "draft" ? (home ? "Draft saved" : "Draft") : home ? "Not started" : "Pending";
+  return <span className={`g-badge ${cls}`}>{label}</span>;
 }
 
-export function StatusBadge({ status }) {
-  const cls =
-    status === "submitted" ? "gef-badge--submitted" : status === "draft" ? "gef-badge--draft" : "gef-badge--pending";
-  const label = status === "submitted" ? "Submitted" : status === "draft" ? "Draft" : "Pending";
-  return <span className={`gef-badge ${cls}`}>{label}</span>;
+export function WindowBadge({ status }) {
+  const cls = status === "open" ? "g-badge--green" : status === "scheduled" ? "g-badge--amber" : "";
+  const label = status === "open" ? "Open" : status === "scheduled" ? "Scheduled" : "Closed";
+  return <span className={`g-badge ${cls}`}>{label}</span>;
 }

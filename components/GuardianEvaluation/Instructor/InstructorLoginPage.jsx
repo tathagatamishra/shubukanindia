@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import InstructorLogin from "./InstructorLogin";
+import StaffSignIn from "../Staff/StaffSignIn";
 import Loader from "@/components/UIComponent/Loader/Loader";
 
 export default function InstructorLoginPage() {
@@ -18,7 +18,5 @@ export default function InstructorLoginPage() {
 
   if (checking) return <Loader loading />;
 
-  return (
-    <InstructorLogin onLoggedIn={() => router.push("/guardian-evaluation/instructor")} />
-  );
+  return <StaffSignIn initial="instructor" />;
 }

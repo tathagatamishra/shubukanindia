@@ -1,19 +1,17 @@
 "use client";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { FiLock, FiUser, FiEye, FiEyeOff } from "react-icons/fi";
 import { shubukan_api } from "@/config";
 import { useToast } from "@/components/UIComponent/Toast/Toast";
-import { Card, Divider } from "@/components/GuardianEvaluation/UI/Basics";
-import { Field } from "@/components/GuardianEvaluation/UI/FormFields";
-import Button from "@/components/GuardianEvaluation/UI/Button";
+import { Field, TextInput, PasswordInput } from "@/components/GuardianEvaluation/UI/FormFields";
+import StaffSignIn from "@/components/GuardianEvaluation/Staff/StaffSignIn";
 
-export default function AdminLogin() {
+// The Admin half of Staff sign in: admin ID and password.
+export function AdminLoginForm() {
   const router = useRouter();
   const { addToast } = useToast();
   const [id, setId] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const handleLogin = async (e) => {
@@ -36,89 +34,21 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="gef-auth-shell">
-      <h1 className="gef-title" style={{ textAlign: "center" }}>
-        Admin Login
-      </h1>
-      <p className="gef-subtitle" style={{ textAlign: "center" }}>
-        Sign in to manage Guardian Evaluation windows &amp; submissions.
-      </p>
-      <Divider />
-      <Card>
-        <form onSubmit={handleLogin} className="gef-stack">
-          <Field label="Admin ID" required>
-            <div style={{ position: "relative" }}>
-              <FiUser
-                style={{
-                  position: "absolute",
-                  left: 14,
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  color: "rgba(28,26,23,0.45)",
-                }}
-              />
-              <input
-                className="gef-input"
-                style={{ paddingLeft: 38 }}
-                value={id}
-                onChange={(e) => setId(e.target.value)}
-                placeholder="Admin ID"
-                autoComplete="username"
-                required
-              />
-            </div>
-          </Field>
-          <Field label="Password" required>
-            <div style={{ position: "relative" }}>
-              <FiLock
-                style={{
-                  position: "absolute",
-                  left: 14,
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  color: "rgba(28,26,23,0.45)",
-                }}
-              />
-              <input
-                className="gef-input"
-                style={{ paddingLeft: 38, paddingRight: 38 }}
-                type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Your password"
-                autoComplete="current-password"
-                required
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                style={{
-                  position: "absolute",
-                  right: 12,
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  color: "rgba(28,26,23,0.55)",
-                  display: "flex",
-                }}
-              >
-                {showPassword ? <FiEyeOff /> : <FiEye />}
-              </button>
-            </div>
-          </Field>
-          <Button type="submit" variant="primary" block disabled={loading}>
-            {loading ? "Signing in..." : "Log In"}
-          </Button>
-        </form>
-      </Card>
-      <p className="gef-hint" style={{ marginTop: 14, textAlign: "center" }}>
-        <a href="/guardian-evaluation" style={{ color: "var(--gef-vermillion)", fontWeight: 600 }}>
-          &larr; Back to Guardian Evaluation
-        </a>
-      </p>
-    </div>
+    <form onSubmit={handleLogin} className="g-stack" style={{ "--gap": "20px" }} aria-busy={loading}>
+      <Field label="Admin ID" htmlFor="admin-id">
+        <TextInput id="admin-id" value={id} onChange={setId} placeholder="Admin ID" autoComplete="username" required />
+      </Field>
+      <Field label="Password" htmlFor="admin-password">
+        <PasswordInput id="admin-password" value={password} onChange={setPassword} placeholder="Your password" autoComplete="current-password" required />
+      </Field>
+      <button type="submit" className="g-btn g-btn--primary g-btn--block" disabled={loading}>
+        {loading ? "Signing in..." : "Log in"}
+      </button>
+      <p className="g-small g-muted g-center">Instructors get a one-time code by email instead.</p>
+    </form>
   );
+}
+
+export default function AdminLogin() {
+  return <StaffSignIn initial="admin" />;
 }

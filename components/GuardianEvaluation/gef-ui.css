@@ -1803,3 +1803,166 @@ body {
     padding-top: 48px;
   }
 }
+
+/* ---------- photo pick list (Add learner, window instructors) ---------- */
+.g-pick-list {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.g-pick-list--scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.g-pick {
+  width: 100%;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  border-bottom: 1px solid rgba(28, 26, 23, 0.1);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.g-pick:last-child {
+  border-bottom: 0;
+}
+
+.g-pick.is-on {
+  background: var(--verm-tint);
+}
+
+/* ---------- home ---------- */
+.g-window-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--verm-tint);
+  border: 1px solid rgba(166, 27, 27, 0.25);
+}
+
+.g-window-banner__icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--verm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.g-learner {
+  --gap: 14px;
+}
+
+.g-learner__top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.g-learner__status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (min-width: 900px) {
+  .g-learners {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+  }
+}
+
+.g-row-link {
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.g-list-row:has(.g-row-link):hover {
+  background: rgba(250, 243, 231, 0.7);
+}
+
+.g-desktop-only {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .g-desktop-only {
+    display: revert;
+  }
+
+  .g-phone-only {
+    display: none;
+  }
+}
+
+/* ---------- account ---------- */
+.g-profile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.g-profile .g-avatar {
+  width: 56px;
+  height: 56px;
+  font-size: 17px;
+}
+
+.g-settings {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.g-setting {
+  min-height: 56px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  border-bottom: 1px solid rgba(28, 26, 23, 0.1);
+  background: none;
+  width: 100%;
+  text-align: left;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.g-setting:last-child {
+  border-bottom: 0;
+}
+
+.g-setting__value {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.g-setting--block {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 14px 16px;
+  gap: 10px;
+  cursor: default;
+}
+
+.g-setting--block .g-textsize {
+  width: auto;
+}
