@@ -1,13 +1,13 @@
 "use client";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { FiEye, FiEyeOff } from "react-icons/fi";
+import Link from "next/link";
+import { FiMail } from "react-icons/fi";
 import { shubukan_api } from "@/config";
 import { useToast } from "@/components/UIComponent/Toast/Toast";
 import { useGuardianAuth } from "../Context/GuardianAuthContext";
-import { Card, Divider } from "../UI/Basics";
-import { Field, TextInput } from "../UI/FormFields";
-import Button from "../UI/Button";
+import { Page } from "../UI/GefNav";
+import { Field, TextInput, PasswordInput } from "../UI/FormFields";
 import EmailCodeForm from "./EmailCodeForm";
 
 export default function Login() {
@@ -17,7 +17,6 @@ export default function Login() {
   const [mode, setMode] = useState("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const finishLogin = (token) => {
@@ -28,7 +27,6 @@ export default function Login() {
 
   const changeMode = (nextMode) => {
     setPassword("");
-    setShowPassword(false);
     setMode(nextMode);
   };
 
@@ -62,21 +60,15 @@ export default function Login() {
     }
   };
 
+  const title = mode === "reset" ? "Reset your password" : mode === "login" ? "Log in with an email code" : "Welcome back";
+
   return (
-    <div className="gef-auth-shell">
-      <h1 className="gef-title" style={{ textAlign: "center" }}>
-        {mode === "reset" ? "Reset your password" : mode === "login" ? "Log in with an email code" : "Welcome back"}
-      </h1>
-      <p className="gef-subtitle" style={{ textAlign: "center" }}>
-        {mode === "password"
-          ? "Log in to view and complete the Guardian Evaluation Form."
-          : "Use the email address registered with the Guardian Portal."}
-      </p>
-      <Divider />
-      <Card>
+    <Page bar={{ back: true, title: "Log in" }} width={460}>
+      <div className="g-auth g-auth--card">
+        <h1 className="g-h1">{title}</h1>
         {mode === "password" ? (
-          <form onSubmit={handleSubmit} className="gef-stack" aria-busy={loading}>
-            <Field label="Email" htmlFor="guardian-login-email" required>
+          <form onSubmit={handleSubmit} className="g-stack" style={{ "--gap": "20px" }} aria-busy={loading}>
+            <Field label="Email" htmlFor="guardian-login-email">
               <TextInput
                 id="guardian-login-email"
                 type="email"
@@ -84,52 +76,34 @@ export default function Login() {
                 value={email}
                 onChange={setEmail}
                 placeholder="you@example.com"
+                lead={<FiMail size={18} />}
                 disabled={loading}
                 required
               />
             </Field>
-            <Field label="Password" htmlFor="guardian-login-password" required>
-              <div style={{ position: "relative" }}>
-                <input
+            <div className="g-stack" style={{ "--gap": "8px" }}>
+              <Field label="Password" htmlFor="guardian-login-password">
+                <PasswordInput
                   id="guardian-login-password"
-                  className="gef-input"
-                  style={{ paddingRight: 38 }}
-                  type={showPassword ? "text" : "password"}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={setPassword}
                   placeholder="Your password"
                   autoComplete="current-password"
                   disabled={loading}
                   required
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  style={{
-                    position: "absolute",
-                    right: 12,
-                    top: "50%",
-                    transform: "translateY(-50%)",
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                    color: "rgba(28,26,23,0.55)",
-                    display: "flex",
-                  }}
-                >
-                  {showPassword ? <FiEyeOff /> : <FiEye />}
-                </button>
-              </div>
-            </Field>
-            <Button type="submit" variant="primary" block disabled={loading}>
-              {loading ? "Logging in..." : "Log In"}
-            </Button>
-            <Button variant="outline" block disabled={loading} onClick={() => changeMode("login")}>
+              </Field>
+              <button type="button" className="g-link" style={{ alignSelf: "flex-end" }} disabled={loading} onClick={() => changeMode("reset")}>
+                Forgot password?
+              </button>
+            </div>
+            <button type="submit" className="g-btn g-btn--primary g-btn--block" disabled={loading}>
+              {loading ? "Logging in..." : "Log in"}
+            </button>
+            <div className="g-or">or</div>
+            <button type="button" className="g-btn g-btn--secondary g-btn--block" disabled={loading} onClick={() => changeMode("login")}>
+              <FiMail size={18} aria-hidden="true" />
               Log in with an email code (OTP)
-            </Button>
-            <button type="button" className="gef-auth-link" disabled={loading} onClick={() => changeMode("reset")}>
-              Reset password
             </button>
           </form>
         ) : (
@@ -142,13 +116,13 @@ export default function Login() {
             onBack={() => changeMode("password")}
           />
         )}
-      </Card>
-      <p className="gef-hint" style={{ marginTop: 14, textAlign: "center" }}>
-        New here?{" "}
-        <a href="/guardian-evaluation/signup" style={{ color: "var(--gef-vermillion)", fontWeight: 600 }}>
-          Create an account
-        </a>
-      </p>
-    </div>
+        <p className="g-auth__end g-row g-small" style={{ justifyContent: "center", "--gap": "6px" }}>
+          <span className="g-muted">New here?</span>
+          <Link href="/guardian-evaluation/signup" className="g-link">
+            Create an account
+          </Link>
+        </p>
+      </div>
+    </Page>
   );
 }

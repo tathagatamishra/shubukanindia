@@ -35,6 +35,7 @@ export default function Banner() {
   const pathname = usePathname();
   const isAdminPage = pathname.startsWith("/admin");
   const isExamPage = pathname.startsWith("/online-exam");
+  const isGuardianApp = pathname.startsWith("/guardian-evaluation");
   const [banner, setBanner] = useState(FALLBACK_BANNER);
 
   useEffect(() => {
@@ -63,7 +64,7 @@ export default function Banner() {
   // exists yet" / "the request failed", both of which are showOnAllPages.
   const matchesCurrentPage = banner.showOnAllPages || banner.pages.some((p) => pageMatches(pathname, p));
 
-  if (isAdminPage || isExamPage || !matchesCurrentPage) return null;
+  if (isAdminPage || isExamPage || isGuardianApp || !matchesCurrentPage) return null;
 
   // Each message is followed by the link + a red bullet, matching the site's
   // original banner format ("<link>. |red dot| <message> Go to ").

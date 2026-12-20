@@ -1,15 +1,11 @@
 "use client";
-import { usePathname } from "next/navigation";
+import { useTextScale } from "../Context/FormFontSizeContext";
 
-export default function GefRoot({ children }) {
-  const pathname = usePathname();
-  const isFormRoute = pathname?.startsWith("/guardian-evaluation/form/");
+export default function GefRoot({ children, className = "" }) {
+  const { scale } = useTextScale();
 
   return (
-    <div
-      className={`gef-root ${isFormRoute ? "gef-root--form-page" : ""}`}
-      style={{ zIndex: 2 }}
-    >
+    <div className={`gef-app ${className}`} style={{ "--gef-scale": scale }}>
       {children}
     </div>
   );

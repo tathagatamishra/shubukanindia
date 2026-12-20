@@ -69,9 +69,9 @@ export default function EmailCodeForm({ purpose, email, setEmail, onComplete, on
   };
 
   return (
-    <form onSubmit={handleSubmit} className="gef-stack" aria-busy={busy}>
+    <form onSubmit={handleSubmit} className="g-stack" style={{ "--gap": "20px" }} aria-busy={busy}>
       {!notice ? (
-        <Field label="Registered email" htmlFor="guardian-code-email" required>
+        <Field label="Registered email" htmlFor="guardian-code-email">
           <TextInput
             id="guardian-code-email"
             type="email"
@@ -85,12 +85,12 @@ export default function EmailCodeForm({ purpose, email, setEmail, onComplete, on
         </Field>
       ) : (
         <>
-          <div className="gef-hint" role="status">
+          <div className="g-small g-muted" role="status">
             {notice} Codes expire after 5 minutes.
             <br />
-            <strong>{email.trim()}</strong>
+            <strong style={{ color: "var(--ink)" }}>{email.trim()}</strong>
           </div>
-          <Field label="Six-digit email code" htmlFor="guardian-email-code" required>
+          <Field label="Six-digit email code" htmlFor="guardian-email-code">
             <TextInput
               id="guardian-email-code"
               inputMode="numeric"
@@ -105,7 +105,7 @@ export default function EmailCodeForm({ purpose, email, setEmail, onComplete, on
           </Field>
           {resetting && (
             <>
-              <Field label="New password" htmlFor="guardian-new-password" hint="Use at least 8 characters." required>
+              <Field label="New password" htmlFor="guardian-new-password" hint="Use at least 8 characters.">
                 <TextInput
                   id="guardian-new-password"
                   type="password"
@@ -117,7 +117,7 @@ export default function EmailCodeForm({ purpose, email, setEmail, onComplete, on
                   required
                 />
               </Field>
-              <Field label="Confirm new password" htmlFor="guardian-confirm-password" required>
+              <Field label="Confirm new password" htmlFor="guardian-confirm-password">
                 <TextInput
                   id="guardian-confirm-password"
                   type="password"
@@ -132,18 +132,18 @@ export default function EmailCodeForm({ purpose, email, setEmail, onComplete, on
           )}
         </>
       )}
-      {error && <p className="gef-error" role="alert">{error}</p>}
+      {error && <p className="g-field__error" role="alert">{error}</p>}
       <Button type="submit" block disabled={busy}>
         {notice
           ? pending === "verifying" ? "Verifying..." : resetting ? "Reset Password" : "Log In"
           : pending === "sending" ? "Sending..." : "Send Email Code"}
       </Button>
       {notice && (
-        <Button variant="outline" block disabled={busy || cooldown > 0} onClick={requestCode}>
+        <Button variant="secondary" block disabled={busy || cooldown > 0} onClick={requestCode}>
           {pending === "sending" ? "Sending..." : cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}
         </Button>
       )}
-      <button type="button" className="gef-auth-link" disabled={busy} onClick={onBack}>
+      <button type="button" className="g-link" style={{ alignSelf: "center" }} disabled={busy} onClick={onBack}>
         Back to password login
       </button>
     </form>
